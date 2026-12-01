@@ -3,7 +3,7 @@
  * Handles JWT token storage, automatic token refreshing, and error handling.
  */
 
-const BASE_URL = 'http://127.0.0.1:8000';
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 
 export interface User {
   id: number;
@@ -189,12 +189,22 @@ class ApiService {
     if (data.data && data.data.access) {
       localStorage.setItem('access_token', data.data.access);
       if (data.data.refresh) localStorage.setItem('refresh_token', data.data.refresh);
+      if (data.data.user) {
+        localStorage.setItem('user_profile', JSON.stringify(data.data.user));
+      }
     }
     return data;
   }
 
   async getProfile(): Promise<User> {
-    return this.request<User>('/api/auth/profile/');
+    const user = await this.request<User>('/api/auth/profile/');
+    localStorage.setItem('user_profile', JSON.stringify(user));
+    return user;
+  }
+
+  async listUsers(): Promise<User[]> {
+    const res = await this.request<any>('/api/auth/users/');
+    return res.results || res;
   }
 
   // --- Pets APIs ---

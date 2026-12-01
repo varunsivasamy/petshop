@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { api, PetSummary, Order } from '../services/api';
 import { X, CheckCircle2, HeartHandshake, CreditCard, Banknote, Heart, PackageCheck } from 'lucide-react';
 
@@ -27,6 +27,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [petAlreadyAdopted, setPetAlreadyAdopted] = useState<boolean>(false);
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setErrorMessage(null);
+      setPetAlreadyAdopted(false);
+      setCreatedOrder(null);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api, Category, Order } from '../../services/api';
+import { api, Category, Order, User } from '../../services/api';
 import { CachedImage } from '../CachedImage';
 import {
   DollarSign,
@@ -11,8 +11,8 @@ import {
   RefreshCw,
   X,
   AlertCircle,
-  ShoppingBag,
-  Sparkles
+  Sparkles,
+  ShieldCheck
 } from 'lucide-react';
 
 interface OwnerDashboardProps {
@@ -21,10 +21,11 @@ interface OwnerDashboardProps {
 }
 
 export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPetCreated }) => {
-  const [activeTab, setActiveTab] = useState<'INVENTORY' | 'ORDERS' | 'ANALYTICS'>('INVENTORY');
+  const [activeTab, setActiveTab] = useState<'INVENTORY' | 'ORDERS' | 'ANALYTICS' | 'USERS'>('INVENTORY');
   const [analytics, setAnalytics] = useState<any>(null);
   const [pets, setPets] = useState<any[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Add Pet Form State
@@ -41,17 +42,25 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (categories.length > 0 && !categories.some((c) => c.id === newCategory)) {
+      setNewCategory(categories[0].id);
+    }
+  }, [categories, newCategory]);
+
   const refreshData = async () => {
     setLoading(true);
     try {
-      const [analyticsData, petsData, ordersData] = await Promise.all([
+      const [analyticsData, petsData, ordersData, usersData] = await Promise.all([
         api.getDashboardAnalytics(),
         api.listPets({ is_available: undefined }),
         api.getAdminOrders(),
+        api.listUsers(),
       ]);
       setAnalytics(analyticsData);
       setPets(petsData);
       setOrders(ordersData);
+      setUsers(usersData);
     } catch (err) {
       console.error('Failed to load store data:', err);
     } finally {
@@ -104,7 +113,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
       await api.updatePet(petId, { is_available: !current });
       refreshData();
       onPetCreated();
-    } catch (err) {
+    } catch {
       alert('Could not update status.');
     }
   };
@@ -115,7 +124,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
       await api.deletePet(petId);
       refreshData();
       onPetCreated();
-    } catch (err) {
+    } catch {
       alert('Could not delete pet.');
     }
   };
@@ -124,7 +133,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
     try {
       await api.updateOrderStatus(orderId, newStatus);
       refreshData();
-    } catch (err) {
+    } catch {
       alert('Could not update order status.');
     }
   };
@@ -135,10 +144,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">
-            Shop Manager Portal
+            Admin Management Portal
           </h1>
           <p className="text-xs text-slate-400 mt-1 font-medium">
-            Manage your pet listings, adoption requests, and store performance
+            Manage pet listings, adoption requests, verified members, and store insights
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -150,7 +159,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
           </button>
           <button
             onClick={refreshData}
-            className="p-3 text-slate-600 bg-white hover:bg-slate-50 border border-slate-200/80 rounded-2xl transition-all shadow-xs"
+            className="p-3 text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl transition-all shadow-xs"
             title="Refresh Store Data"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -164,8 +173,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
           <div className="p-6 rounded-3xl bg-white border border-slate-100 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-400">Total Revenue</span>
-              <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <DollarSign className="w-4.5 h-4.5" />
+              <div className="kpi-icon kpi-icon-emerald">
+                <DollarSign className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-2 text-3xl font-black text-slate-900">
@@ -179,8 +188,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
           <div className="p-6 rounded-3xl bg-white border border-slate-100 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-400">Available Pets</span>
-              <div className="w-9 h-9 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center">
-                <Heart className="w-4.5 h-4.5" />
+              <div className="kpi-icon kpi-icon-rose">
+                <Heart className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-2 text-3xl font-black text-slate-900">
@@ -194,8 +203,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
           <div className="p-6 rounded-3xl bg-white border border-slate-100 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-400">Adopted Pets</span>
-              <div className="w-9 h-9 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center">
-                <Sparkles className="w-4.5 h-4.5" />
+              <div className="kpi-icon kpi-icon-amber">
+                <Sparkles className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-2 text-3xl font-black text-slate-900">
@@ -208,52 +217,46 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
 
           <div className="p-6 rounded-3xl bg-white border border-slate-100 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-400">Pet Lovers Joined</span>
-              <div className="w-9 h-9 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center">
-                <Users className="w-4.5 h-4.5" />
+              <span className="text-xs font-bold text-slate-400">Verified Members</span>
+              <div className="kpi-icon kpi-icon-purple">
+                <Users className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-2 text-3xl font-black text-slate-900">
               {analytics.overview.verified_customers}
             </div>
             <span className="text-xs text-purple-600 font-bold mt-1 block">
-              Registered Adopters
+              Active verified adopters
             </span>
           </div>
         </div>
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200/80 gap-8">
+      <div className="flex border-b border-slate-200 gap-6 overflow-x-auto">
         <button
           onClick={() => setActiveTab('INVENTORY')}
-          className={`pb-4 text-sm font-bold transition-all relative ${
-            activeTab === 'INVENTORY'
-              ? 'text-rose-600 border-b-2 border-rose-500'
-              : 'text-slate-400 hover:text-slate-800'
-          }`}
+          className={`admin-tab ${activeTab === 'INVENTORY' ? 'admin-tab-active' : ''}`}
         >
           Pet Inventory ({pets.length})
         </button>
         <button
           onClick={() => setActiveTab('ORDERS')}
-          className={`pb-4 text-sm font-bold transition-all relative ${
-            activeTab === 'ORDERS'
-              ? 'text-rose-600 border-b-2 border-rose-500'
-              : 'text-slate-400 hover:text-slate-800'
-          }`}
+          className={`admin-tab ${activeTab === 'ORDERS' ? 'admin-tab-active' : ''}`}
         >
           Adoption Requests ({orders.length})
         </button>
         <button
-          onClick={() => setActiveTab('ANALYTICS')}
-          className={`pb-4 text-sm font-bold transition-all relative ${
-            activeTab === 'ANALYTICS'
-              ? 'text-rose-600 border-b-2 border-rose-500'
-              : 'text-slate-400 hover:text-slate-800'
-          }`}
+          onClick={() => setActiveTab('USERS')}
+          className={`admin-tab ${activeTab === 'USERS' ? 'admin-tab-active' : ''}`}
         >
-          Store Insights & Demographics
+          Members ({users.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('ANALYTICS')}
+          className={`admin-tab ${activeTab === 'ANALYTICS' ? 'admin-tab-active' : ''}`}
+        >
+          Store Insights
         </button>
       </div>
 
@@ -262,7 +265,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/80 border-b border-slate-200/60 text-slate-400 font-bold uppercase tracking-wider">
+              <thead className="admin-thead">
                 <tr>
                   <th className="py-4 px-5">Pet Companion</th>
                   <th className="py-4 px-5">Category</th>
@@ -274,15 +277,15 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {pets.map((pet) => (
-                  <tr key={pet.id} className="hover:bg-slate-50/60 transition-colors">
+                  <tr key={pet.id} className="hover:bg-slate-50 transition-colors">
                     <td className="py-4 px-5">
                       <div className="flex items-center gap-3.5">
-                        <div className="w-13 h-13 rounded-2xl overflow-hidden bg-slate-100 flex-shrink-0 shadow-xs">
+                        <div className="w-12 h-12 rounded-2xl overflow-hidden bg-slate-100 flex-shrink-0 shadow-xs">
                           <CachedImage
                             src={pet.primary_image?.url}
                             contentHash={pet.primary_image?.content_hash}
                             alt={pet.name}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full"
                           />
                         </div>
                         <div>
@@ -311,8 +314,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
                         onClick={() => handleToggleAvailability(pet.id, pet.is_available)}
                         className={`px-3 py-1.5 rounded-full font-bold text-xs transition-all ${
                           pet.is_available
-                            ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-slate-100 text-slate-600'
                         }`}
                       >
                         {pet.is_available ? 'Available' : 'Adopted'}
@@ -340,19 +343,19 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/80 border-b border-slate-200/60 text-slate-400 font-bold uppercase tracking-wider">
+              <thead className="admin-thead">
                 <tr>
                   <th className="py-4 px-5">Adoption Ref</th>
                   <th className="py-4 px-5">Adopting Family</th>
                   <th className="py-4 px-5">Total Fee</th>
-                  <th className="py-4 px-5">Payment Method</th>
+                  <th className="py-4 px-5">Payment</th>
                   <th className="py-4 px-5">Fulfillment Stage</th>
                   <th className="py-4 px-5">Date</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {orders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-slate-50/60 transition-colors">
+                  <tr key={ord.id} className="hover:bg-slate-50 transition-colors">
                     <td className="py-4 px-5 font-bold text-slate-900">
                       {ord.order_number}
                     </td>
@@ -372,7 +375,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
                       <select
                         value={ord.status}
                         onChange={(e) => handleUpdateOrderStatus(ord.id, e.target.value)}
-                        className="py-1.5 px-3 rounded-xl border border-slate-200 text-xs font-bold bg-white outline-none cursor-pointer focus:border-rose-500"
+                        className="py-1.5 px-3 rounded-xl border border-slate-200 text-xs font-bold bg-white outline-none cursor-pointer"
                       >
                         <option value="PENDING">PENDING</option>
                         <option value="CONFIRMED">CONFIRMED</option>
@@ -393,7 +396,51 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
         </div>
       )}
 
-      {/* Tab 3: Store Insights & Demographics */}
+      {/* Tab 3: Members Directory */}
+      {activeTab === 'USERS' && (
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="admin-thead">
+                <tr>
+                  <th className="py-4 px-5">Member</th>
+                  <th className="py-4 px-5">Email</th>
+                  <th className="py-4 px-5">Role</th>
+                  <th className="py-4 px-5">Verification</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {users.map((u) => (
+                  <tr key={u.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="py-4 px-5 font-extrabold text-slate-900">
+                      {`${u.first_name} ${u.last_name}`.trim() || u.username}
+                    </td>
+                    <td className="py-4 px-5 text-slate-600 font-medium">{u.email}</td>
+                    <td className="py-4 px-5">
+                      <span className={`px-2.5 py-1 rounded-full font-bold text-[11px] ${
+                        u.is_shop_owner ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'
+                      }`}>
+                        {u.is_shop_owner ? 'Store Admin' : 'Adopter'}
+                      </span>
+                    </td>
+                    <td className="py-4 px-5">
+                      {u.is_verified ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                          <ShieldCheck className="w-3.5 h-3.5" /> Verified
+                        </span>
+                      ) : (
+                        <span className="text-amber-600 font-bold">Pending</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Store Insights & Demographics */}
       {activeTab === 'ANALYTICS' && (
         <div className="p-8 bg-white rounded-3xl border border-slate-100 shadow-sm space-y-6">
           <div>
@@ -410,7 +457,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
               <div key={cat.name} className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
                 <span className="text-xs font-bold text-slate-400 block uppercase tracking-wider">{cat.name}</span>
                 <div className="text-2xl font-black text-slate-900">{cat.total_count} Pets</div>
-                <div className="flex justify-between text-xs text-slate-500 pt-2 border-t border-slate-200/50">
+                <div className="flex justify-between text-xs text-slate-500 pt-2 border-t border-slate-200">
                   <span>Available: <strong className="text-emerald-600">{cat.available_count}</strong></span>
                   <span>Adopted: <strong className="text-rose-500">{cat.sold_count}</strong></span>
                 </div>
@@ -418,7 +465,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
             ))}
           </div>
 
-          <div className="p-6 bg-rose-50/50 rounded-2xl border border-rose-100 flex items-center gap-4">
+          <div className="p-6 bg-rose-50 rounded-2xl border border-rose-100 flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-rose-500 text-white flex items-center justify-center text-2xl shadow-rose">
               🐾
             </div>
@@ -434,9 +481,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
 
       {/* Add Pet Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md animate-fadeIn">
+        <div className="modal-backdrop animate-fadeIn">
           <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <h3 className="text-lg font-black text-slate-900">List New Pet Companion</h3>
               <button
                 onClick={() => setShowAddModal(false)}
@@ -553,7 +600,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
                   type="file"
                   accept="image/*"
                   onChange={(e) => setNewImageFile(e.target.files?.[0] || null)}
-                  className="w-full text-xs text-slate-500 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-600 hover:file:bg-rose-100 cursor-pointer"
+                  className="file-upload-input"
                 />
               </div>
 
@@ -563,7 +610,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ categories, onPe
                   id="vacc"
                   checked={newVaccinated}
                   onChange={(e) => setNewVaccinated(e.target.checked)}
-                  className="rounded text-rose-500 focus:ring-rose-500 w-4 h-4"
+                  className="w-4 h-4 accent-rose-500"
                 />
                 <label htmlFor="vacc" className="text-xs font-bold text-slate-700 cursor-pointer">
                   Veterinarian Health Certified & Vaccinated
