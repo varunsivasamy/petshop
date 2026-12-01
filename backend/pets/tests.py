@@ -72,6 +72,14 @@ class PetDomainTests(TestCase):
         pet_img = pet.images.first()
         self.assertTrue(len(pet_img.content_hash) == 64) # SHA256 length
 
+        # Retrieve pet detail (verifies views_count increment and category_name serialization)
+        detail_res = self.client.get(f'/api/pets/catalog/{pet.id}/')
+        self.assertEqual(detail_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(detail_res.data['category_name'], 'Dogs')
+        self.assertEqual(detail_res.data['breed_name'], 'Golden Retriever')
+        pet.refresh_from_db()
+        self.assertEqual(pet.views_count, 1)
+
     def test_customer_cannot_create_or_delete_pet(self):
         """Enforces role-based security: Customers cannot modify pet inventory."""
         self.client.force_authenticate(user=self.customer)

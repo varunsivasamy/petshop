@@ -1,8 +1,9 @@
 """
-Accounts Serializers with Token customization and user validation.
+Accounts Serializers with Token customization, verification gating, and role-safe registration.
 """
 
-from rest_framework import serializers
+from rest_framework import serializers, status
+from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.contrib.auth import get_user_model
 from django.utils.crypto import get_random_string
@@ -10,8 +11,15 @@ from django.utils.crypto import get_random_string
 User = get_user_model()
 
 
+class AccountNotVerifiedException(APIException):
+    """Raised when an unverified user attempts to obtain JWT credentials."""
+    status_code = status.HTTP_403_FORBIDDEN
+    default_detail = "Your account is not verified yet. Please verify with your 6-digit code."
+    default_code = "account_not_verified"
+
+
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
-    """Augments JWT claims with user domain role and verification state."""
+    """Augments JWT claims with user domain role and blocks unverified logins."""
 
     @classmethod
     def get_token(cls, user):
@@ -25,6 +33,18 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
         data = super().validate(attrs)
+
+        if not self.user.is_verified:
+            if not self.user.verification_code:
+                self.user.verification_code = get_random_string(6, allowed_chars='0123456789')
+                self.user.save(update_fields=['verification_code'])
+            raise AccountNotVerifiedException({
+                'detail': 'Account verification required before signing in.',
+                'requires_verification': True,
+                'email': self.user.email,
+                'verification_code': self.user.verification_code,
+            })
+
         data['user'] = {
             'id': self.user.id,
             'email': self.user.email,
@@ -53,19 +73,18 @@ class UserSerializer(serializers.ModelSerializer):
             'role', 'is_verified', 'is_shop_owner', 'phone_number',
             'address', 'city', 'postal_code', 'avatar', 'created_at'
         ]
-        read_only_fields = ['id', 'is_verified', 'created_at', 'is_shop_owner']
+        read_only_fields = ['id', 'role', 'is_verified', 'created_at', 'is_shop_owner']
 
 
 class RegisterSerializer(serializers.ModelSerializer):
-    """Validates registration data and generates identity verification token."""
+    """Validates customer registration data and generates identity verification token."""
     password = serializers.CharField(write_only=True, min_length=6)
-    role = serializers.ChoiceField(choices=User.Role.choices, default=User.Role.CUSTOMER)
 
     class Meta:
         model = User
         fields = [
             'id', 'email', 'username', 'password', 'first_name',
-            'last_name', 'role', 'phone_number', 'address', 'city', 'postal_code'
+            'last_name', 'phone_number', 'address', 'city', 'postal_code'
         ]
         extra_kwargs = {
             'username': {'required': False},
@@ -81,14 +100,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         email = validated_data['email']
         username = validated_data.get('username') or email.split('@')[0] + "_" + get_random_string(4)
         validated_data['username'] = username
+        # Public signups are always assigned the CUSTOMER role (RBAC protection)
+        validated_data['role'] = User.Role.CUSTOMER
+        validated_data['verification_code'] = get_random_string(6, allowed_chars='0123456789')
+        validated_data['is_verified'] = False
 
-        # Generate verification code for real user authentication
-        verification_code = get_random_string(6, allowed_chars='0123456789')
-        validated_data['verification_code'] = verification_code
-        validated_data['is_verified'] = False  # Real user verification required
-
-        user = User.objects.create_user(password=password, **validated_data)
-        return user
+        return User.objects.create_user(password=password, **validated_data)
 
 
 class VerifyAccountSerializer(serializers.Serializer):

@@ -67,7 +67,9 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'petshop_backend.wsgi.application'
 
-# Database Configuration (Supports both SQLite for zero-config dev and PostgreSQL for production)
+# Database Configuration (Supports both SQLite for zero-config dev and PostgreSQL/MySQL for production)
+# CONN_MAX_AGE = 0 ensures Django does NOT keep persistent/idle DB connections open;
+# connections are created on demand when an action/request executes queries and closed when finished.
 DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite3').lower()
 
 if DB_ENGINE in ('postgres', 'postgresql'):
@@ -79,6 +81,7 @@ if DB_ENGINE in ('postgres', 'postgresql'):
             'PASSWORD': os.environ.get('DB_PASSWORD', 'postgres'),
             'HOST': os.environ.get('DB_HOST', 'localhost'),
             'PORT': os.environ.get('DB_PORT', '5432'),
+            'CONN_MAX_AGE': 0,
             'ATOMIC_REQUESTS': False,
         }
     }
@@ -91,6 +94,7 @@ elif DB_ENGINE == 'mysql':
             'PASSWORD': os.environ.get('DB_PASSWORD', ''),
             'HOST': os.environ.get('DB_HOST', 'localhost'),
             'PORT': os.environ.get('DB_PORT', '3306'),
+            'CONN_MAX_AGE': 0,
             'ATOMIC_REQUESTS': False,
         }
     }
@@ -99,6 +103,7 @@ else:
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
+            'CONN_MAX_AGE': 0,
             'ATOMIC_REQUESTS': False, # Explicit transaction management via services for concurrency control
             'OPTIONS': {
                 'timeout': 30, # Wait up to 30s on SQLite busy handler during concurrent transactions

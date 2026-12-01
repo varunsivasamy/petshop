@@ -17,18 +17,18 @@ from .serializers import (
     CustomTokenObtainPairSerializer,
 )
 from .services import AuthService
-from .permissions import IsShopOwner
+from .permissions import IsShopOwner, IsVerifiedUser
 
 User = get_user_model()
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
-    """Custom JWT login endpoint that returns augmented user profile claims."""
+    """Custom JWT login endpoint that returns augmented user profile claims for verified users."""
     serializer_class = CustomTokenObtainPairSerializer
 
 
 class RegisterView(generics.CreateAPIView):
-    """Register new customer or shop owner account."""
+    """Register a new customer account; requires verification before login tokens are granted."""
     permission_classes = [permissions.AllowAny]
     serializer_class = RegisterSerializer
 
@@ -38,20 +38,18 @@ class RegisterView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
-        # For demo & showcasing, return the generated verification code so the user can verify immediately
-        tokens = AuthService.get_tokens_for_user(user)
         user_data = UserSerializer(user).data
 
         return Response({
-            "message": "User registered successfully. Real user verification required.",
+            "message": "User registered successfully. Verification required before sign-in.",
+            "requires_verification": True,
             "user": user_data,
-            "verification_code": user.verification_code, # surfaced for interactive verification
-            "tokens": tokens,
+            "verification_code": user.verification_code,
         }, status=status.HTTP_201_CREATED)
 
 
 class VerifyAccountView(APIView):
-    """Verify account using verification code to confirm real identity."""
+    """Verify account using verification code to confirm real identity and issue JWT tokens."""
     permission_classes = [permissions.AllowAny]
 
     @extend_schema(request=VerifyAccountSerializer)
@@ -74,8 +72,8 @@ class VerifyAccountView(APIView):
 
 
 class UserProfileView(generics.RetrieveUpdateAPIView):
-    """Retrieve or update profile for currently authenticated user."""
-    permission_classes = [permissions.IsAuthenticated]
+    """Retrieve or update profile for currently authenticated and verified user."""
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser]
 
     def get_serializer_class(self):
         if self.request.method in ['PUT', 'PATCH']:
@@ -87,8 +85,8 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
 
 
 class UserListView(generics.ListAPIView):
-    """Shop owner & Admin view to inspect registered users."""
-    permission_classes = [permissions.IsAuthenticated, IsShopOwner]
+    """Shop owner & Admin-only view to inspect registered users."""
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser, IsShopOwner]
     serializer_class = UserSerializer
     queryset = User.objects.all().order_by('-created_at')
     search_fields = ['email', 'username', 'first_name', 'last_name', 'phone_number']

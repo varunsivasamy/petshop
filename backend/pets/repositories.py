@@ -5,7 +5,7 @@ Pet Repository: Decouples Data Access from Business Services (SOLID DIP & LSP).
 from abc import abstractmethod
 from typing import Optional, List, Dict, Any
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, F
 from common.interfaces import IBaseRepository
 from .models import Pet, PetImage, Category, Breed
 
@@ -115,4 +115,4 @@ class PetRepository(IPetRepository):
         return True
 
     def increment_views(self, pet_id: int) -> None:
-        Pet.objects.filter(id=pet_id).update(views_count=models.F('views_count') + 1)
+        Pet.objects.filter(id=pet_id).update(views_count=F('views_count') + 1)

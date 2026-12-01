@@ -17,7 +17,7 @@ from .serializers import (
     OrderStatusUpdateSerializer,
 )
 from .services import OrderService, PetUnavailableException
-from accounts.permissions import IsShopOwner
+from accounts.permissions import IsShopOwner, IsVerifiedUser, IsSelfOrShopOwner
 
 
 class CheckoutView(APIView):
@@ -25,7 +25,7 @@ class CheckoutView(APIView):
     Atomic multi-user checkout endpoint.
     Protected by Pessimistic Locking to guarantee zero overselling.
     """
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser]
 
     @extend_schema(request=CheckoutInputSerializer, responses={201: OrderDetailSerializer})
     def post(self, request):
@@ -61,7 +61,7 @@ class CheckoutView(APIView):
 
 class CustomerOrderListView(generics.ListAPIView):
     """Customer views their own order adoption history."""
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser]
     serializer_class = OrderListSerializer
 
     def get_queryset(self):
@@ -70,7 +70,7 @@ class CustomerOrderListView(generics.ListAPIView):
 
 class OrderDetailView(generics.RetrieveAPIView):
     """View details of a specific order."""
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser, IsSelfOrShopOwner]
     serializer_class = OrderDetailSerializer
 
     def get_queryset(self):
@@ -82,7 +82,7 @@ class OrderDetailView(generics.RetrieveAPIView):
 
 class ShopOwnerOrderListView(generics.ListAPIView):
     """Shop Owner inspects all customer orders."""
-    permission_classes = [permissions.IsAuthenticated, IsShopOwner]
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser, IsShopOwner]
     serializer_class = OrderListSerializer
 
     def get_queryset(self):
@@ -97,7 +97,7 @@ class ShopOwnerOrderListView(generics.ListAPIView):
 
 class UpdateOrderStatusView(APIView):
     """Shop Owner updates fulfillment workflow for an order."""
-    permission_classes = [permissions.IsAuthenticated, IsShopOwner]
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser, IsShopOwner]
 
     @extend_schema(request=OrderStatusUpdateSerializer, responses={200: OrderDetailSerializer})
     def patch(self, request, pk):

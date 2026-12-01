@@ -9,14 +9,14 @@ from django.db.models import Sum, Count, Q
 from django.contrib.auth import get_user_model
 from orders.models import Order, OrderItem
 from pets.models import Pet, Category
-from accounts.permissions import IsShopOwner
+from accounts.permissions import IsShopOwner, IsVerifiedUser
 
 User = get_user_model()
 
 
 class DashboardAnalyticsView(APIView):
     """Provides high-level e-commerce and inventory metrics for the shop owner."""
-    permission_classes = [permissions.IsAuthenticated, IsShopOwner]
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser, IsShopOwner]
 
     def get(self, request):
         # Financial & Sales Metrics

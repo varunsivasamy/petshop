@@ -72,16 +72,18 @@ class PetListSerializer(serializers.ModelSerializer):
 class PetDetailSerializer(serializers.ModelSerializer):
     """Comprehensive representation of pet with full gallery and health disclosures."""
     category = CategorySerializer(read_only=True)
+    category_name = serializers.CharField(source='category.name', read_only=True)
     breed = BreedSerializer(read_only=True)
+    breed_name = serializers.CharField(source='breed.name', read_only=True, default=None)
     images = PetImageSerializer(many=True, read_only=True)
     owner = UserSerializer(read_only=True)
 
     class Meta:
         model = Pet
         fields = [
-            'id', 'name', 'category', 'breed', 'gender', 'size',
-            'age_months', 'price', 'description', 'is_vaccinated',
-            'is_neutered', 'is_microchipped', 'health_notes',
+            'id', 'name', 'category', 'category_name', 'breed', 'breed_name',
+            'gender', 'size', 'age_months', 'price', 'description',
+            'is_vaccinated', 'is_neutered', 'is_microchipped', 'health_notes',
             'is_available', 'stock_quantity', 'is_featured',
             'views_count', 'owner', 'images', 'created_at', 'updated_at'
         ]

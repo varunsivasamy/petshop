@@ -2,6 +2,7 @@
 Pets Views: REST API endpoints orchestrating PetService and ImageOptimizationService.
 """
 
+import os
 from rest_framework import viewsets, generics, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -22,7 +23,7 @@ from .serializers import (
 )
 from .services import PetService
 from .image_service import ImageOptimizationService
-from accounts.permissions import IsShopOwner
+from accounts.permissions import IsShopOwner, IsVerifiedUser
 
 
 class PetViewSet(viewsets.ModelViewSet):
@@ -39,8 +40,8 @@ class PetViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy', 'upload_image', 'delete_image']:
-            return [permissions.IsAuthenticated(), IsShopOwner()]
-        return [permissions.AllowAny()]
+            return [permissions.IsAuthenticated(), IsVerifiedUser(), IsShopOwner()]
+        return [permissions.IsAuthenticated(), IsVerifiedUser()]
 
     def get_serializer_class(self):
         if self.action == 'list':
@@ -146,7 +147,7 @@ class PetViewSet(viewsets.ModelViewSet):
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     """List pet categories with dynamic counts."""
     serializer_class = CategorySerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser]
 
     def get_queryset(self):
         return Category.objects.annotate(
@@ -157,7 +158,7 @@ class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
 class BreedListView(generics.ListAPIView):
     """List breeds, optionally filtered by category."""
     serializer_class = BreedSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser]
 
     def get_queryset(self):
         category_id = self.request.query_params.get('category')
