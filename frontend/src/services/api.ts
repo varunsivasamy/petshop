@@ -136,7 +136,7 @@ class ApiService {
       const refresh = localStorage.getItem('refresh_token');
       if (!refresh) return false;
 
-      const res = await fetch(`${BASE_URL}/api/auth/refresh/`, {
+      const res = await fetch(`${BASE_URL}/api/pet-adoption/auth/refresh/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh }),
@@ -164,7 +164,7 @@ class ApiService {
 
   // --- Auth APIs ---
   async login(email: string, password: string) {
-    const data = await this.request<any>('/api/auth/login/', {
+    const data = await this.request<any>('/api/pet-adoption/auth/login/', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
@@ -175,14 +175,14 @@ class ApiService {
   }
 
   async register(payload: any) {
-    return this.request<any>('/api/auth/register/', {
+    return this.request<any>('/api/pet-adoption/auth/register/', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
   }
 
   async verify(email: string, code: string) {
-    const data = await this.request<any>('/api/auth/verify/', {
+    const data = await this.request<any>('/api/pet-adoption/auth/verify/', {
       method: 'POST',
       body: JSON.stringify({ email, code }),
     });
@@ -197,13 +197,13 @@ class ApiService {
   }
 
   async getProfile(): Promise<User> {
-    const user = await this.request<User>('/api/auth/profile/');
+    const user = await this.request<User>('/api/pet-adoption/auth/profile/');
     localStorage.setItem('user_profile', JSON.stringify(user));
     return user;
   }
 
   async listUsers(): Promise<User[]> {
-    const res = await this.request<any>('/api/auth/users/');
+    const res = await this.request<any>('/api/pet-adoption/auth/users/');
     return res.results || res;
   }
 
@@ -213,59 +213,59 @@ class ApiService {
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') query.append(k, String(v));
     });
-    const res = await this.request<any>(`/api/pets/catalog/?${query.toString()}`);
+    const res = await this.request<any>(`/api/pet-adoption/pets/catalog/?${query.toString()}`);
     return res.results || res;
   }
 
   async getPet(id: number): Promise<PetDetail> {
-    return this.request<PetDetail>(`/api/pets/catalog/${id}/`);
+    return this.request<PetDetail>(`/api/pet-adoption/pets/catalog/${id}/`);
   }
 
   async createPet(formData: FormData): Promise<PetDetail> {
-    return this.request<PetDetail>('/api/pets/catalog/', {
+    return this.request<PetDetail>('/api/pet-adoption/pets/catalog/', {
       method: 'POST',
       body: formData,
     });
   }
 
   async updatePet(id: number, data: any): Promise<PetDetail> {
-    return this.request<PetDetail>(`/api/pets/catalog/${id}/`, {
+    return this.request<PetDetail>(`/api/pet-adoption/pets/catalog/${id}/`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     });
   }
 
   async deletePet(id: number): Promise<void> {
-    return this.request<void>(`/api/pets/catalog/${id}/`, {
+    return this.request<void>(`/api/pet-adoption/pets/catalog/${id}/`, {
       method: 'DELETE',
     });
   }
 
   async listCategories(): Promise<Category[]> {
-    const res = await this.request<any>('/api/pets/categories/');
+    const res = await this.request<any>('/api/pet-adoption/pets/categories/');
     return res.results || res;
   }
 
-  // --- Orders APIs ---
+  // --- Adoptions / Orders APIs ---
   async checkout(payload: any): Promise<Order> {
-    return this.request<Order>('/api/orders/checkout/', {
+    return this.request<Order>('/api/pet-adoption/adoptions/checkout/', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
   }
 
   async getCustomerOrders(): Promise<Order[]> {
-    const res = await this.request<any>('/api/orders/my-orders/');
+    const res = await this.request<any>('/api/pet-adoption/adoptions/my-orders/');
     return res.results || res;
   }
 
   async getAdminOrders(): Promise<Order[]> {
-    const res = await this.request<any>('/api/orders/admin/all/');
+    const res = await this.request<any>('/api/pet-adoption/adoptions/admin/all/');
     return res.results || res;
   }
 
   async updateOrderStatus(orderId: number, status: string, trackingNumber?: string): Promise<Order> {
-    return this.request<Order>(`/api/orders/admin/${orderId}/status/`, {
+    return this.request<Order>(`/api/pet-adoption/adoptions/admin/${orderId}/status/`, {
       method: 'PATCH',
       body: JSON.stringify({ status, tracking_number: trackingNumber }),
     });
@@ -273,7 +273,7 @@ class ApiService {
 
   // --- Analytics APIs ---
   async getDashboardAnalytics(): Promise<any> {
-    return this.request<any>('/api/analytics/dashboard/');
+    return this.request<any>('/api/pet-adoption/analytics/dashboard/');
   }
 }
 

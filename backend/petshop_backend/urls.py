@@ -12,15 +12,15 @@ urlpatterns = [
     path('admin/', admin.site.urls),
 
     # OpenAPI 3 Schema & Swagger UI
-    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-    path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
+    path('api/pet-adoption/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/pet-adoption/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('api/pet-adoption/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 
-    # Domain REST APIs
-    path('api/auth/', include('accounts.urls')),
-    path('api/pets/', include('pets.urls')),
-    path('api/orders/', include('orders.urls')),
-    path('api/analytics/', include('analytics.urls')),
+    # Pet Adoption Domain REST APIs
+    path('api/pet-adoption/auth/', include('accounts.urls')),
+    path('api/pet-adoption/pets/', include('pets.urls')),
+    path('api/pet-adoption/adoptions/', include('orders.urls')),
+    path('api/pet-adoption/analytics/', include('analytics.urls')),
 ]
 
 if settings.DEBUG:

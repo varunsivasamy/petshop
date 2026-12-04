@@ -70,11 +70,8 @@ class PetViewSet(viewsets.ModelViewSet):
             filters['max_price'] = float(max_price)
 
         is_avail = self.request.query_params.get('is_available')
-        if is_avail is not None:
+        if is_avail is not None and is_avail != '':
             filters['is_available'] = is_avail.lower() in ('true', '1')
-        elif not (user.is_authenticated and user.is_shop_owner):
-            # Regular customers by default see available pets
-            filters['is_available'] = True
 
         return self.service.list_pets(filters)
 

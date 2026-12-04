@@ -2,7 +2,7 @@ import React from 'react';
 import { User } from '../services/api';
 import { ShoppingBag, ShieldCheck, LayoutDashboard, Store, LogOut, Heart } from 'lucide-react';
 
-export type AppRoute = '/' | '/admin' | '/login';
+export type AppRoute = '/pet-adoption' | '/pet-adoption/admin' | '/pet-adoption/login';
 
 interface NavbarProps {
   currentUser: User;
@@ -30,7 +30,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(
           {/* Brand Logo */}
           <div
             className="nav-brand group"
-            onClick={() => onNavigate('/')}
+            onClick={() => onNavigate('/pet-adoption')}
           >
             <div className="nav-logo">🐾</div>
             <div>
@@ -38,7 +38,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(
                 Paw<span className="text-rose-500">Haven</span>
               </span>
               <span className="nav-brand-sub">
-                Loving Homes For Healthy Pets
+                Pet Adoption Center
               </span>
             </div>
           </div>
@@ -49,14 +49,14 @@ export const Navbar: React.FC<NavbarProps> = React.memo(
             {currentUser.is_shop_owner && (
               <div className="nav-role-switch">
                 <button
-                  onClick={() => onNavigate('/')}
-                  className={`nav-role-btn ${currentRoute === '/' ? 'nav-role-btn-active' : ''}`}
+                  onClick={() => onNavigate('/pet-adoption')}
+                  className={`nav-role-btn ${currentRoute === '/pet-adoption' ? 'nav-role-btn-active' : ''}`}
                 >
-                  <Store className="w-3.5 h-3.5" /> Storefront
+                  <Store className="w-3.5 h-3.5" /> Adoptions
                 </button>
                 <button
-                  onClick={() => onNavigate('/admin')}
-                  className={`nav-role-btn ${currentRoute === '/admin' ? 'nav-role-btn-admin' : ''}`}
+                  onClick={() => onNavigate('/pet-adoption/admin')}
+                  className={`nav-role-btn ${currentRoute === '/pet-adoption/admin' ? 'nav-role-btn-admin' : ''}`}
                 >
                   <LayoutDashboard className="w-3.5 h-3.5" /> Admin Panel
                 </button>
@@ -74,7 +74,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(
             )}
 
             {/* Cart Button */}
-            {currentRoute !== '/admin' && (
+            {currentRoute !== '/pet-adoption/admin' && (
               <button
                 onClick={onOpenCart}
                 className="nav-cart-btn"

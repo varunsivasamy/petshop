@@ -12,9 +12,13 @@ import { Search, Sparkles, ShieldCheck, Heart, Award, Lock, ArrowLeft } from 'lu
 import './style.css';
 
 function parseRoute(pathname: string): AppRoute {
-  if (pathname.startsWith('/admin')) return '/admin';
-  if (pathname.startsWith('/login')) return '/login';
-  return '/';
+  if (pathname.startsWith('/pet-adoption/admin') || pathname.startsWith('/admin')) {
+    return '/pet-adoption/admin';
+  }
+  if (pathname.startsWith('/pet-adoption/login') || pathname.startsWith('/login')) {
+    return '/pet-adoption/login';
+  }
+  return '/pet-adoption';
 }
 
 export const App: React.FC = () => {
@@ -35,6 +39,7 @@ export const App: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [genderFilter, setGenderFilter] = useState<string>('all');
   const [sizeFilter, setSizeFilter] = useState<string>('all');
+  const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'available' | 'adopted'>('all');
   const [priceMax, setPriceMax] = useState<number>(2000);
 
   // Cart & Modals State
@@ -81,7 +86,7 @@ export const App: React.FC = () => {
     const token = localStorage.getItem('access_token');
     if (!token) {
       setAuthChecking(false);
-      navigate('/login');
+      navigate('/pet-adoption/login');
       return;
     }
 
@@ -90,20 +95,26 @@ export const App: React.FC = () => {
       .then((user) => {
         if (user && user.is_verified) {
           setCurrentUser(user);
-          if (window.location.pathname === '/login') {
-            navigate(user.is_shop_owner ? '/admin' : '/');
+          if (
+            window.location.pathname === '/' ||
+            window.location.pathname === '/login' ||
+            window.location.pathname === '/pet-adoption/login'
+          ) {
+            navigate(user.is_shop_owner ? '/pet-adoption/admin' : '/pet-adoption');
+          } else if (window.location.pathname === '/admin') {
+            navigate('/pet-adoption/admin');
           }
           loadInitialData();
         } else {
           api.logout();
           setCurrentUser(null);
-          navigate('/login');
+          navigate('/pet-adoption/login');
         }
       })
       .catch(() => {
         api.logout();
         setCurrentUser(null);
-        navigate('/login');
+        navigate('/pet-adoption/login');
       })
       .finally(() => {
         setAuthChecking(false);
@@ -147,7 +158,7 @@ export const App: React.FC = () => {
   const handleAuthSuccess = useCallback(
     (user: User) => {
       setCurrentUser(user);
-      navigate(user.is_shop_owner ? '/admin' : '/');
+      navigate(user.is_shop_owner ? '/pet-adoption/admin' : '/pet-adoption');
       loadInitialData();
     },
     [loadInitialData, navigate]
@@ -159,7 +170,7 @@ export const App: React.FC = () => {
     setCart([]);
     setPets([]);
     setCategories([]);
-    navigate('/login');
+    navigate('/pet-adoption/login');
   }, [navigate]);
 
   // Filter Pipeline
@@ -168,6 +179,12 @@ export const App: React.FC = () => {
       if (selectedCategorySlug !== 'all') {
         const cat = categories.find((c) => c.slug === selectedCategorySlug);
         if (cat && pet.category !== cat.id) return false;
+      }
+      if (availabilityFilter === 'available' && !pet.is_available) {
+        return false;
+      }
+      if (availabilityFilter === 'adopted' && pet.is_available) {
+        return false;
       }
       if (genderFilter !== 'all' && pet.gender !== genderFilter) {
         return false;
@@ -189,7 +206,7 @@ export const App: React.FC = () => {
       }
       return true;
     });
-  }, [pets, categories, selectedCategorySlug, genderFilter, sizeFilter, priceMax, searchQuery]);
+  }, [pets, categories, selectedCategorySlug, availabilityFilter, genderFilter, sizeFilter, priceMax, searchQuery]);
 
   const getCategoryEmoji = (slug: string) => {
     switch (slug) {
@@ -201,6 +218,8 @@ export const App: React.FC = () => {
         return '🦜';
       case 'small-pets':
         return '🐰';
+      case 'exotic-pets':
+        return '🐢';
       default:
         return '🐾';
     }
@@ -217,11 +236,11 @@ export const App: React.FC = () => {
   }
 
   // Dedicated Login / Register / Verification Gate
-  if (!currentUser || !currentUser.is_verified || currentRoute === '/login') {
+  if (!currentUser || !currentUser.is_verified || currentRoute === '/pet-adoption/login') {
     return <LoginPage onAuthSuccess={handleAuthSuccess} />;
   }
 
-  const isAdminRoute = currentRoute === '/admin';
+  const isAdminRoute = currentRoute === '/pet-adoption/admin';
   const canAccessAdmin = Boolean(currentUser.is_shop_owner);
 
   return (
@@ -250,9 +269,9 @@ export const App: React.FC = () => {
               <p>
                 This area is restricted to verified store administrators only. You are currently signed in as an adopter.
               </p>
-              <button onClick={() => navigate('/')} className="rbac-back-btn">
+              <button onClick={() => navigate('/pet-adoption')} className="rbac-back-btn">
                 <ArrowLeft className="w-4 h-4" />
-                <span>Return to Storefront</span>
+                <span>Return to Pet Adoption</span>
               </button>
             </div>
           )
@@ -322,6 +341,16 @@ export const App: React.FC = () => {
 
               <div className="filter-controls">
                 <select
+                  value={availabilityFilter}
+                  onChange={(e) => setAvailabilityFilter(e.target.value as 'all' | 'available' | 'adopted')}
+                  className="filter-select"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="available">Available Now</option>
+                  <option value="adopted">Adopted Stories</option>
+                </select>
+
+                <select
                   value={genderFilter}
                   onChange={(e) => setGenderFilter(e.target.value)}
                   className="filter-select"
@@ -372,6 +401,7 @@ export const App: React.FC = () => {
                 <button
                   onClick={() => {
                     setSelectedCategorySlug('all');
+                    setAvailabilityFilter('all');
                     setSearchQuery('');
                     setGenderFilter('all');
                     setSizeFilter('all');

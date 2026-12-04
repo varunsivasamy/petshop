@@ -62,7 +62,7 @@ class PetDomainTests(TestCase):
             "images": [img]
         }
 
-        res = self.client.post('/api/pets/catalog/', payload, format='multipart')
+        res = self.client.post('/api/pet-adoption/pets/catalog/', payload, format='multipart')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertEqual(res.data['name'], "Buddy")
 
@@ -73,7 +73,7 @@ class PetDomainTests(TestCase):
         self.assertTrue(len(pet_img.content_hash) == 64) # SHA256 length
 
         # Retrieve pet detail (verifies views_count increment and category_name serialization)
-        detail_res = self.client.get(f'/api/pets/catalog/{pet.id}/')
+        detail_res = self.client.get(f'/api/pet-adoption/pets/catalog/{pet.id}/')
         self.assertEqual(detail_res.status_code, status.HTTP_200_OK)
         self.assertEqual(detail_res.data['category_name'], 'Dogs')
         self.assertEqual(detail_res.data['breed_name'], 'Golden Retriever')
@@ -83,7 +83,7 @@ class PetDomainTests(TestCase):
     def test_customer_cannot_create_or_delete_pet(self):
         """Enforces role-based security: Customers cannot modify pet inventory."""
         self.client.force_authenticate(user=self.customer)
-        res = self.client.post('/api/pets/catalog/', {
+        res = self.client.post('/api/pet-adoption/pets/catalog/', {
             "name": "Forbidden Pet",
             "category": self.category.id,
             "price": "100.00",

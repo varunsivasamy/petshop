@@ -68,7 +68,7 @@ class OrderConcurrencyAndFulfillmentTests(TransactionTestCase):
             "shipping_postal_code": "10001",
             "shipping_phone": "555-0199"
         }
-        res = self.client_a.post('/api/orders/checkout/', payload, format='json')
+        res = self.client_a.post('/api/pet-adoption/adoptions/checkout/', payload, format='json')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.pet.refresh_from_db()
         self.assertFalse(self.pet.is_available)
@@ -96,7 +96,7 @@ class OrderConcurrencyAndFulfillmentTests(TransactionTestCase):
                     "shipping_postal_code": "10001",
                     "shipping_phone": "555-0000"
                 }
-                res = client.post('/api/orders/checkout/', payload, format='json')
+                res = client.post('/api/pet-adoption/adoptions/checkout/', payload, format='json')
                 results.append((tag, res.status_code))
             except Exception as e:
                 # Capture status code if already an API exception
