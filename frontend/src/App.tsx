@@ -68,12 +68,14 @@ export const App: React.FC = () => {
   const loadInitialData = useCallback(async () => {
     setLoading(true);
     try {
-      const [cats, petList] = await Promise.all([
+      const [cats, petList, savedCart] = await Promise.all([
         api.listCategories(),
         api.listPets(),
+        api.getCart(),
       ]);
       setCategories(cats);
       setPets(petList);
+      setCart(savedCart);
     } catch (err) {
       console.error('Failed to load initial data:', err);
     } finally {
@@ -136,10 +138,16 @@ export const App: React.FC = () => {
       return [...prev, pet];
     });
     setIsCartOpen(true);
+    api.addToCart(pet.id).catch(() => {
+      setCart((prev) => prev.filter((p) => p.id !== pet.id));
+    });
   }, []);
 
   const handleRemoveFromCart = useCallback((petId: number) => {
     setCart((prev) => prev.filter((p) => p.id !== petId));
+    api.removeFromCart(petId).catch((err) => {
+      console.error('Failed to remove item from saved cart:', err);
+    });
   }, []);
 
   const handleOpenCheckout = useCallback(() => {

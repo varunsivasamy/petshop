@@ -134,3 +134,33 @@ class OrderConcurrencyAndFulfillmentTests(TransactionTestCase):
         res = card_gw.process_payment(order_id=1, amount=100.0)
         self.assertTrue(res['success'])
         self.assertEqual(res['status'], 'PAID')
+
+    def test_cart_persists_in_database_and_clears_on_checkout(self):
+        """Cart items are stored in DB per user and automatically cleared after checkout."""
+        self.client_a.force_authenticate(user=self.customer_a)
+
+        # Save pet to cart in DB
+        add_res = self.client_a.post('/api/pet-adoption/adoptions/cart/', {'pet_id': self.pet.id}, format='json')
+        self.assertEqual(add_res.status_code, status.HTTP_201_CREATED)
+
+        # Fetch saved cart across requests
+        get_res = self.client_a.get('/api/pet-adoption/adoptions/cart/')
+        self.assertEqual(get_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(get_res.data), 1)
+        self.assertEqual(get_res.data[0]['pet']['id'], self.pet.id)
+
+        # Complete checkout -> cart should be cleared automatically
+        checkout_res = self.client_a.post('/api/pet-adoption/adoptions/checkout/', {
+            "items": [{"pet_id": self.pet.id, "quantity": 1}],
+            "payment_method": "CARD",
+            "recipient_name": "Buyer A",
+            "shipping_address": "123 Pet St",
+            "shipping_city": "Dogtown",
+            "shipping_postal_code": "10001",
+            "shipping_phone": "555-0199"
+        }, format='json')
+        self.assertEqual(checkout_res.status_code, status.HTTP_201_CREATED)
+
+        after_res = self.client_a.get('/api/pet-adoption/adoptions/cart/')
+        self.assertEqual(after_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(after_res.data), 0)

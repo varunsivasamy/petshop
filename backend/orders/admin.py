@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Order, OrderItem
+from .models import Order, OrderItem, CartItem
 
 
 class OrderItemInline(admin.TabularInline):
@@ -16,3 +16,9 @@ class OrderAdmin(admin.ModelAdmin):
     search_fields = ('order_number', 'customer__email', 'recipient_name', 'tracking_number')
     inlines = [OrderItemInline]
     ordering = ('-created_at',)
+
+
+@admin.register(CartItem)
+class CartItemAdmin(admin.ModelAdmin):
+    list_display = ('customer', 'pet', 'created_at')
+    search_fields = ('customer__email', 'pet__name')

@@ -89,3 +89,20 @@ class OrderItem(TimestampedModel):
 
     def __str__(self):
         return f"{self.pet_name} x {self.quantity} (${self.subtotal})"
+
+
+class CartItem(TimestampedModel):
+    """Persistent adoption cart entry tied to a verified user account."""
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='cart_items'
+    )
+    pet = models.ForeignKey(Pet, on_delete=models.CASCADE, related_name='cart_entries')
+
+    class Meta:
+        unique_together = ('customer', 'pet')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.customer.email} -> {self.pet.name}"

@@ -13,7 +13,7 @@ from common.interfaces import IPaymentGateway
 from pets.repositories import IPetRepository, PetRepository
 from .repositories import IOrderRepository, OrderRepository
 from .payment_gateways import PaymentGatewayFactory
-from .models import Order, OrderItem
+from .models import Order, OrderItem, CartItem
 
 
 class PetUnavailableException(APIException):
@@ -113,7 +113,8 @@ class OrderService:
                     delivery_notes=shipping_data.get('delivery_notes', ''),
                 )
 
-                # Create OrderItems
+                # Create OrderItems and remove purchased pets from user's saved cart
+                purchased_pet_ids = []
                 for pet, unit_price, qty, subtotal in locked_pets:
                     OrderItem.objects.create(
                         order=order,
@@ -123,6 +124,9 @@ class OrderService:
                         quantity=qty,
                         subtotal=subtotal
                     )
+                    purchased_pet_ids.append(pet.id)
+
+                CartItem.objects.filter(customer=customer, pet_id__in=purchased_pet_ids).delete()
 
                 return order
         except (OperationalError, DatabaseError) as db_err:

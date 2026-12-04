@@ -246,7 +246,25 @@ class ApiService {
     return res.results || res;
   }
 
-  // --- Adoptions / Orders APIs ---
+  // --- Adoptions / Orders & Persistent Cart APIs ---
+  async getCart(): Promise<PetSummary[]> {
+    const res = await this.request<Array<{ id: number; pet: PetSummary }>>('/api/pet-adoption/adoptions/cart/');
+    return (res || []).map((entry) => entry.pet).filter(Boolean);
+  }
+
+  async addToCart(petId: number): Promise<void> {
+    await this.request('/api/pet-adoption/adoptions/cart/', {
+      method: 'POST',
+      body: JSON.stringify({ pet_id: petId }),
+    });
+  }
+
+  async removeFromCart(petId: number): Promise<void> {
+    await this.request(`/api/pet-adoption/adoptions/cart/${petId}/`, {
+      method: 'DELETE',
+    });
+  }
+
   async checkout(payload: any): Promise<Order> {
     return this.request<Order>('/api/pet-adoption/adoptions/checkout/', {
       method: 'POST',

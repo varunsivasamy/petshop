@@ -3,9 +3,21 @@ Orders Serializers: Checkout request validation and order fulfillment representa
 """
 
 from rest_framework import serializers
-from .models import Order, OrderItem
+from .models import Order, OrderItem, CartItem
 from pets.serializers import PetListSerializer
 from accounts.serializers import UserSerializer
+
+
+class CartItemInputSerializer(serializers.Serializer):
+    pet_id = serializers.IntegerField()
+
+
+class CartItemSerializer(serializers.ModelSerializer):
+    pet = PetListSerializer(read_only=True)
+
+    class Meta:
+        model = CartItem
+        fields = ['id', 'pet', 'created_at']
 
 
 class OrderItemSerializer(serializers.ModelSerializer):

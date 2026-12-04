@@ -9,15 +9,61 @@ from django.shortcuts import get_object_or_404
 from django.db import OperationalError
 from drf_spectacular.utils import extend_schema
 
-from .models import Order
+from .models import Order, CartItem
 from .serializers import (
     OrderDetailSerializer,
     OrderListSerializer,
     CheckoutInputSerializer,
     OrderStatusUpdateSerializer,
+    CartItemInputSerializer,
+    CartItemSerializer,
 )
 from .services import OrderService, PetUnavailableException
+from pets.models import Pet
 from accounts.permissions import IsShopOwner, IsVerifiedUser, IsSelfOrShopOwner
+
+
+class CartView(APIView):
+    """Persistent per-user adoption cart stored in the database."""
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser]
+
+    def get(self, request):
+        items = CartItem.objects.filter(
+            customer=request.user,
+            pet__is_deleted=False,
+        ).select_related('pet__category', 'pet__breed').prefetch_related('pet__images')
+        serializer = CartItemSerializer(items, many=True, context={'request': request})
+        return Response(serializer.data)
+
+    @extend_schema(request=CartItemInputSerializer, responses={201: CartItemSerializer})
+    def post(self, request):
+        serializer = CartItemInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        pet_id = serializer.validated_data['pet_id']
+        pet = get_object_or_404(Pet, id=pet_id, is_deleted=False)
+        if not pet.is_available:
+            return Response(
+                {"detail": "This pet has already been adopted."},
+                status=status.HTTP_409_CONFLICT
+            )
+        cart_item, _ = CartItem.objects.get_or_create(customer=request.user, pet=pet)
+        return Response(
+            CartItemSerializer(cart_item, context={'request': request}).data,
+            status=status.HTTP_201_CREATED
+        )
+
+    def delete(self, request):
+        CartItem.objects.filter(customer=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CartItemDeleteView(APIView):
+    """Remove a specific pet from the user's saved adoption cart."""
+    permission_classes = [permissions.IsAuthenticated, IsVerifiedUser]
+
+    def delete(self, request, pet_id):
+        CartItem.objects.filter(customer=request.user, pet_id=pet_id).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class CheckoutView(APIView):
